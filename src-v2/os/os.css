@@ -3385,3 +3385,41 @@ img.is-hidden-file {
   box-shadow: inset 0 0 0 1px var(--v2-border);
   line-height: 1.4;
 }
+
+/* ---------- Launch animation: agents build the desktop ---------- */
+
+/* Until an agent picks a piece up, it stays hidden. */
+.os.is-intro :is(.os-menubar, .os-dock, .os-widget, .os-notif, .os-icon, .os-win):not([data-built]) {
+  visibility: hidden !important;
+}
+
+.os-agents {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.os-agent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+}
+
+.os-agent-arrow {
+  display: block;
+  transform-origin: 2px 2px;
+}
+
+.os-agent-tag {
+  margin-top: 14px;
+  padding: 3px 7px;
+  font: 500 11px 'Geist', system-ui, sans-serif;
+  white-space: nowrap;
+}

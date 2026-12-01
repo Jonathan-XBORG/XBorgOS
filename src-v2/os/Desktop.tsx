@@ -29,6 +29,7 @@ import {
   StakeContent,
 } from './Contents'
 import { useKonami } from './konami'
+import AgentIntro, { shouldPlayIntro } from './AgentIntro'
 import LiveWallpaper from './LiveWallpaper'
 import LogoWallpaper from './LogoWallpaper'
 import { formatPrice } from './XbgChart'
@@ -172,6 +173,8 @@ export default function Desktop({
   const [wallpaper, setWallpaper] = useState(savedWallpaper)
   const paper = OS_WALLPAPERS.find((w) => w.id === wallpaper) ?? OS_WALLPAPERS[0]
   const [booted, setBooted] = useState(false)
+  // Launch animation: agent cursors build the desktop after the loader.
+  const [intro, setIntro] = useState(shouldPlayIntro)
   const [menu, setMenu] = useState<{
     x: number
     y: number
@@ -648,7 +651,7 @@ export default function Desktop({
 
   return (
     <div
-      className={`os${crt ? ' is-crt' : ''}${tidying ? ' is-tidying' : ''}`}
+      className={`os${crt ? ' is-crt' : ''}${tidying ? ' is-tidying' : ''}${intro ? ' is-intro' : ''}`}
       onPointerDown={(e) => {
         // A click anywhere but on a desktop icon clears the selection.
         if (!(e.target as Element).closest('.os-icon')) setSelected(null)
@@ -771,6 +774,7 @@ export default function Desktop({
 
       {crt ? <div className="os-crt" aria-hidden="true" /> : null}
 
+      {booted && intro ? <AgentIntro onDone={() => setIntro(false)} /> : null}
       <Boot image={live ? '' : paper.small} onDone={() => setBooted(true)} />
 
       <Suspense fallback={null}>
