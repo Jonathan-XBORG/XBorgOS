@@ -3389,7 +3389,7 @@ img.is-hidden-file {
 /* ---------- Launch animation: agents build the desktop ---------- */
 
 /* Until an agent picks a piece up, it stays hidden. */
-.os.is-intro :is(.os-menubar, .os-dock, .os-widget, .os-notif, .os-icon, .os-win):not([data-built]) {
+.os.is-intro :is(.os-widget, .os-notif):not([data-built]) {
   visibility: hidden !important;
 }
 

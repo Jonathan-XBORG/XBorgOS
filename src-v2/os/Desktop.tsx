@@ -165,7 +165,8 @@ export default function Desktop({
   onResetDemo?: () => void
 }) {
   // Messages is already open when the desktop appears, on every screen size.
-  const [windows, setWindows] = useState<OpenWin[]>([{ id: 'chat', origin: null, cascade: 0 }])
+  // With the launch animation, an agent opens it from the dock instead.
+  const [windows, setWindows] = useState<OpenWin[]>(() => (shouldPlayIntro() ? [] : [{ id: 'chat', origin: null, cascade: 0 }]))
   const [mission, setMission] = useState(false)
   const [selected, setSelected] = useState<DesktopItemKind | null>(null)
   const [moved, setMoved] = useState<Record<string, { x: number; y: number }>>({})
@@ -774,7 +775,7 @@ export default function Desktop({
 
       {crt ? <div className="os-crt" aria-hidden="true" /> : null}
 
-      {booted && intro ? <AgentIntro onDone={() => setIntro(false)} /> : null}
+      {booted && intro ? <AgentIntro onDone={() => setIntro(false)} onOpenChat={() => openWindow('chat')} /> : null}
       <Boot image={live ? '' : paper.small} onDone={() => setBooted(true)} />
 
       <Suspense fallback={null}>

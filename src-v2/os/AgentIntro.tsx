@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
 
-// The launch animation (V2): after the loader only the wallpaper shows, then
-// three small agent cursors fly in and build the desktop. Each one spawns a
-// piece of the interface (menu bar, dock, widget, notifications, icons, the
-// Messages window), grabs it and drags it into place. A click or a key skips
-// to the end. It plays on every visit (?intro=0 skips it).
+// The launch animation (V2): right after the loader, three small agent
+// cursors finish the desktop. The menu bar, dock and icons are already there;
+// one agent pulls the notifications in from the left edge of the screen,
+// another pulls the XBG widget in from the right, and the third clicks
+// Messages in the dock to open the chat. A click or a key skips to the end.
+// It plays on every visit (?intro=0 skips it).
 
-// Everything the agents place; hidden until an agent picks it up.
-export const INTRO_TARGETS = '.os-menubar, .os-dock, .os-widget, .os-notif, .os-icon, .os-win'
+// The pieces the agents bring in; hidden until an agent grabs them.
+export const INTRO_TARGETS = '.os-widget, .os-notif'
 
 export function shouldPlayIntro() {
   if (typeof window === 'undefined') return false
@@ -19,47 +20,30 @@ export function shouldPlayIntro() {
 
 type Agent = { name: string; color: string; ink: string }
 const AGENTS: Agent[] = [
-  { name: 'Layout agent', color: '#695DD4', ink: '#fff' },
+  { name: 'Content agent', color: '#695DD4', ink: '#fff' },
   { name: 'Data agent', color: '#16C784', ink: '#06120d' },
-  { name: 'Content agent', color: '#F4F4F5', ink: '#171717' },
+  { name: 'Chat agent', color: '#F4F4F5', ink: '#171717' },
 ]
 
-// Where each piece is spawned, relative to its final place (css px), and how
-// tilted it is while carried.
-type Task = { selector: string; all?: boolean; from: (i: number) => [number, number]; tilt: number; wait?: number }
-const PLAN: { agent: number; start: number; tasks: Task[] }[] = [
-  {
-    agent: 0,
-    start: 0,
-    tasks: [
-      { selector: '.os-menubar', from: () => [0, 110], tilt: 0 },
-      { selector: '.os-dock', from: () => [-60, -190], tilt: 1.5 },
-    ],
-  },
-  {
-    agent: 1,
-    start: 260,
-    tasks: [
-      { selector: '.os-widget', from: () => [-230, 90], tilt: -3 },
-      { selector: '.os-notif', all: true, from: (i) => [260, 60 + i * 30], tilt: 2.5, wait: 2400 },
-    ],
-  },
-  {
-    agent: 2,
-    start: 520,
-    tasks: [
-      { selector: '.os-icon', all: true, from: (i) => [i % 2 ? 140 : -140, -110], tilt: -4 },
-      { selector: '.os-win', from: () => [180, 140], tilt: 2 },
-    ],
-  },
+type Task =
+  // Pull a piece in from outside the screen, on the given side.
+  | { kind: 'pull'; selector: string; all?: boolean; side: 'left' | 'right'; tilt: number; wait?: number }
+  // Click something (the dock's Messages tile).
+  | { kind: 'click'; selector: string }
+const PLAN: { agent: number; start: number; from: 'left' | 'right' | 'bottom'; tasks: Task[] }[] = [
+  { agent: 0, start: 0, from: 'left', tasks: [{ kind: 'pull', selector: '.os-notif', all: true, side: 'left', tilt: -2, wait: 2400 }] },
+  { agent: 1, start: 150, from: 'right', tasks: [{ kind: 'pull', selector: '.os-widget', side: 'right', tilt: 2.5 }] },
+  { agent: 2, start: 500, from: 'bottom', tasks: [{ kind: 'click', selector: '[data-dock="chat"]' }] },
 ]
 
 const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
-const APPROACH = 540
-const SPAWN = 240
-const DRAG = 760
+const APPROACH = 560
+const REACH = 220
+const DRAG = 820
 const SETTLE = 200
-const PAUSE = 700 // wallpaper alone before the first agent arrives
+const PAUSE = 80 // the loader is gone: start almost at once
+const EDGE = 8 // css px the cursor reaches past the screen edge
+const PEEK = 26 // css px of the piece showing when it is grabbed
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 
@@ -73,16 +57,19 @@ async function find(selector: string, all: boolean, wait: number) {
   }
 }
 
-export default function AgentIntro({ onDone }: { onDone: () => void }) {
+export default function AgentIntro({ onDone, onOpenChat }: { onDone: () => void; onOpenChat: () => void }) {
   const layer = useRef<HTMLDivElement>(null)
   const done = useRef(onDone)
   done.current = onDone
+  const open = useRef(onOpenChat)
+  open.current = onOpenChat
 
   useEffect(() => {
     const root = layer.current!
     const cursors = Array.from(root.querySelectorAll<HTMLElement>('.os-agent'))
     const running = new Set<Animation>()
     let stopped = false
+    let clicked = false
 
     const play = (el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions) => {
       const a = el.animate(frames, opts)
@@ -155,31 +142,24 @@ export default function AgentIntro({ onDone }: { onDone: () => void }) {
         fill: 'forwards',
       }).finished.catch(() => undefined)
 
-    async function build(c: HTMLElement, el: HTMLElement, task: Task, i: number) {
+    async function pull(c: HTMLElement, el: HTMLElement, side: 'left' | 'right', tilt: number) {
       const r = el.getBoundingClientRect()
-      const [dx, dy] = task.from(i)
-      // The cursor grabs the piece near its top left corner.
-      const gx = r.left + Math.min(48, r.width * 0.3)
-      const gy = r.top + Math.min(22, r.height * 0.4)
-      await travel(c, [gx + dx, gy + dy], APPROACH)
+      const W = window.innerWidth
+      // The cursor holds the piece by the edge that comes in first.
+      const gx = side === 'left' ? r.right - PEEK - EDGE : r.left + PEEK + EDGE
+      const gy = r.top + Math.min(24, r.height * 0.4)
+      const inside = side === 'left' ? 12 : W - 12
+      const outside = side === 'left' ? -EDGE : W + EDGE
+      // Go to the edge, reach out past it and grab.
+      await travel(c, [inside, gy], APPROACH)
       if (stopped) return
-      // Click: the piece appears under the cursor.
+      await travel(c, [outside, gy], REACH)
+      if (stopped) return
       await press(c, true)
-      el.dataset.built = '1'
-      const hold = play(
-        el,
-        [
-          { transform: `translate(${dx}px, ${dy}px) rotate(${task.tilt}deg) scale(0.9)`, opacity: 0 },
-          { transform: `translate(${dx}px, ${dy}px) rotate(${task.tilt}deg) scale(0.97)`, opacity: 1 },
-        ],
-        { duration: SPAWN, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards', composite: 'add' },
-      )
-      await hold.finished.catch(() => undefined)
       if (stopped) return
-      // Drag it home, then let go: it settles to full size.
-      const drag = travel(c, [gx, gy], DRAG, { el, to: [0, 0], tilt: task.tilt })
-      hold.cancel()
-      await drag
+      // Pull it in and let go.
+      el.dataset.built = '1'
+      await travel(c, [gx, gy], DRAG, { el, to: [0, 0], tilt })
       if (stopped) return
       // Swap the drag for the settle in the same frame, so nothing jumps.
       for (const a of el.getAnimations()) if (running.has(a)) a.cancel()
@@ -191,22 +171,46 @@ export default function AgentIntro({ onDone }: { onDone: () => void }) {
       await press(c, false)
     }
 
+    async function click(c: HTMLElement, el: HTMLElement) {
+      const r = el.getBoundingClientRect()
+      await travel(c, [r.left + r.width * 0.45, r.top + r.height * 0.45], APPROACH + 160)
+      if (stopped) return
+      await press(c, true)
+      if (stopped) return
+      clicked = true
+      open.current()
+      await press(c, false)
+      await sleep(250)
+    }
+
     async function runAgent(plan: (typeof PLAN)[number]) {
       const c = cursors[plan.agent]
-      // Enter from the nearest screen edge, below the first piece.
+      // Enter from outside the screen, on the agent's side.
       const W = window.innerWidth
       const H = window.innerHeight
-      const startX = [W * 0.2, W + 40, W * 0.55][plan.agent]
-      const startY = [H + 40, H * 0.35, H + 40][plan.agent]
-      place(c, startX, startY)
+      const start: Record<string, [number, number]> = { left: [-30, H * 0.55], right: [W + 30, H * 0.6], bottom: [W * 0.5, H + 30] }
+      place(c, ...start[plan.from])
       await sleep(plan.start)
       if (stopped) return
-      play(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' })
+      play(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: 'forwards' })
       for (const task of plan.tasks) {
+        if (task.kind === 'click') {
+          const [el] = await find(task.selector, false, 400)
+          if (el) await click(c, el)
+          continue
+        }
         const els = await find(task.selector, Boolean(task.all), task.wait ?? 400)
-        for (let i = 0; i < els.length; i++) {
+        for (const el of els) {
           if (stopped) return
-          await build(c, els[i], task, i)
+          await pull(c, el, task.side, task.tilt)
+        }
+        // A notification that arrived while the first one was carried.
+        if (task.all) {
+          const late = await find(task.selector, true, 200)
+          for (const el of late) {
+            if (stopped) return
+            await pull(c, el, task.side, task.tilt)
+          }
         }
       }
       if (stopped) return
@@ -220,6 +224,8 @@ export default function AgentIntro({ onDone }: { onDone: () => void }) {
       stopped = true
       for (const a of Array.from(running)) a.cancel()
       document.querySelectorAll<HTMLElement>(INTRO_TARGETS).forEach((el) => (el.dataset.built = '1'))
+      // Skipped before the chat agent clicked: open Messages anyway.
+      if (!clicked) open.current()
       done.current()
     }
 
