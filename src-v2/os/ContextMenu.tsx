@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent } from 'react'
 
 // Right click menus for the desktop, icons and the XBG widget. Frosted glass
 // like the windows, shortcuts in Geist Mono on the right, sub menus on hover
@@ -13,6 +13,9 @@ export type MenuItem =
       checked?: boolean
       disabled?: boolean
       onSelect?: () => void
+      // Opens this page in a new tab, as a real link: browsers can block tabs
+      // opened by a script, not a link the visitor clicks.
+      href?: string
       submenu?: MenuItem[]
     }
   | { type: 'separator' }
@@ -30,6 +33,15 @@ export function shortcut(keys: string) {
 
 const selectable = (items: MenuItem[]) =>
   items.map((it, i) => (it.type !== 'separator' && !it.disabled ? i : -1)).filter((i) => i >= 0)
+
+// One line of the menu: a link when it opens a page, a plain row otherwise.
+function Row({ href, innerRef, ...props }: HTMLAttributes<HTMLElement> & { href?: string; innerRef: (el: HTMLElement | null) => void }) {
+  return href ? (
+    <a ref={innerRef} href={href} target="_blank" rel="noopener noreferrer" tabIndex={-1} draggable={false} {...props} />
+  ) : (
+    <div ref={innerRef} {...props} />
+  )
+}
 
 function Menu({
   items,
@@ -56,7 +68,7 @@ function Menu({
   const [pos, setPos] = useState({ x, y, ready: false })
   const [active, setActive] = useState(autoFocus ? (selectable(items)[0] ?? -1) : -1)
   const [open, setOpen] = useState<{ index: number; x: number; y: number; flip: number; focus: boolean } | null>(null)
-  const rows = useRef<(HTMLDivElement | null)[]>([])
+  const rows = useRef<(HTMLElement | null)[]>([])
 
   // Keep the menu on screen: flip left or up when it would overflow.
   useLayoutEffect(() => {
@@ -90,6 +102,11 @@ function Menu({
     if (!item || item.type === 'separator' || item.disabled) return
     if (item.submenu) {
       openSub(index, true)
+      return
+    }
+    if (item.href) {
+      // The row is a link: follow it (its click closes the menu).
+      rows.current[index]?.click()
       return
     }
     onDone()
@@ -153,9 +170,10 @@ function Menu({
           item.type === 'separator' ? (
             <div key={`sep-${i}`} className="os-ctx-sep" role="separator" />
           ) : (
-            <div
+            <Row
               key={item.label}
-              ref={(el) => {
+              href={item.href}
+              innerRef={(el) => {
                 rows.current[i] = el
               }}
               role="menuitem"
@@ -169,7 +187,11 @@ function Menu({
                 if (item.submenu) openSub(i, false)
                 else setOpen(null)
               }}
-              onClick={() => choose(i)}
+              onClick={() => {
+                // Let the browser follow the link before the menu goes away.
+                if (item.href) window.setTimeout(onDone)
+                else choose(i)
+              }}
             >
               <span className="os-ctx-check" aria-hidden="true">
                 {item.checked ? '✓' : ''}
@@ -181,7 +203,7 @@ function Menu({
                   <path d="M3.5 1.5 7 5 3.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               ) : null}
-            </div>
+            </Row>
           ),
         )}
       </motion.div>

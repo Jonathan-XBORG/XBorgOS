@@ -3410,3 +3410,14 @@ img.is-hidden-file {
 .os .os-icon-label {
   border-radius: 0;
 }
+
+/* The active row already shows where the keyboard is: no ring on the menu. */
+.os .os-ctx:focus,
+.os .os-ctx:focus-visible {
+  outline: none;
+}
+
+.os a.os-ctx-item {
+  color: inherit;
+  text-decoration: none;
+}

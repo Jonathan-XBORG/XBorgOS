@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import type { ProductId } from '../screens'
 import { DiscoverButton } from './Contents'
 import { OS_PRODUCTS } from './data'
+import Shot from './Shot'
 
 // "All apps": the three products side by side over a blurred desktop.
 export default function MissionControl({
@@ -68,7 +69,7 @@ export default function MissionControl({
               </div>
             </header>
             <div className="os-mc-body">
-              <img className="os-shot" src={p.shot} alt={`${p.name} interface`} />
+              <Shot product={p} />
               <div className="os-mc-copy">
                 <div className="os-product-text">
                   <p className="os-lead os-lead-sm">{p.lead}</p>

@@ -12,6 +12,7 @@ export type OsProduct = {
   dockIcon: string
   icon: string
   shot: string
+  shotWidth: number
   lead: string
   proof: string | null
   action: string
@@ -19,11 +20,11 @@ export type OsProduct = {
 }
 
 const NAMES: Record<ProductId, string> = { propr: 'Propr', fanbase: 'FanBase', trigr: 'Trigr' }
-const ICONS: Record<ProductId, { dock: string; small: string; shot: string }> = {
+const ICONS: Record<ProductId, { dock: string; small: string; shot: string; shotWidth: number }> = {
   // V2: monochrome tiles from the V2 Figma (node 75:1992).
-  propr: { dock: '/V2/os/v2/dock-propr.svg', small: '/V2/os/v2/icon-propr-32.svg', shot: '/V2/os/shot-propr.webp' },
-  fanbase: { dock: '/V2/os/v2/dock-fanbase.svg', small: '/V2/os/v2/icon-fanbase-32.svg', shot: '/V2/os/shot-fanbase.webp' },
-  trigr: { dock: '/V2/os/v2/dock-trigr.svg', small: '/V2/os/v2/icon-trigr-32.svg', shot: '/V2/os/shot-tradr.webp' },
+  propr: { dock: '/V2/os/v2/dock-propr.svg', small: '/V2/os/v2/icon-propr-32.svg', shot: '/V2/os/shot-propr.webp', shotWidth: 1774 },
+  fanbase: { dock: '/V2/os/v2/dock-fanbase.svg', small: '/V2/os/v2/icon-fanbase-32.svg', shot: '/V2/os/shot-fanbase.webp', shotWidth: 1759 },
+  trigr: { dock: '/V2/os/v2/dock-trigr.svg', small: '/V2/os/v2/icon-trigr-32.svg', shot: '/V2/os/shot-tradr.webp', shotWidth: 1720 },
 }
 const ACTIONS: Record<ProductId, string> = {
   propr: 'Discover Propr',
@@ -37,6 +38,7 @@ export const OS_PRODUCTS: OsProduct[] = PRODUCTS.map((p) => ({
   dockIcon: ICONS[p.id].dock,
   icon: ICONS[p.id].small,
   shot: ICONS[p.id].shot,
+  shotWidth: ICONS[p.id].shotWidth,
   lead: p.lead,
   proof: p.proof,
   action: ACTIONS[p.id],

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import Shot from './Shot'
 import type { InfoRow, OsProduct, OsWallpaper } from './data'
 import { CLIENTS_INTRO, OS_CLIENTS, OS_STATS, OS_WALLPAPERS, README_LINES, SECRET_TEXT, STAKE_PAGE, STAKE_URL } from './data'
 
@@ -15,7 +16,7 @@ export function DiscoverButton({ product }: { product: OsProduct }) {
 export function ProductContent({ product }: { product: OsProduct }) {
   return (
     <div className="os-product">
-      <img className="os-shot" src={product.shot} alt={`${product.name} interface`} />
+      <Shot product={product} />
       <div className="os-product-copy">
         <div className="os-product-text">
           <p className="os-lead">{product.lead}</p>

@@ -373,7 +373,7 @@ export default function Desktop({
       {
         label: 'Open Chart',
         shortcut: '⌘O',
-        onSelect: () => window.open(XBG_CHART_URL, '_blank', 'noopener'),
+        href: XBG_CHART_URL,
       },
       { type: 'separator' },
       { label: 'Stake', onSelect: openStake },

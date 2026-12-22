@@ -12,6 +12,7 @@ export type OsProduct = {
   dockIcon: string
   icon: string
   shot: string
+  shotWidth: number
   lead: string
   proof: string | null
   action: string
@@ -19,10 +20,10 @@ export type OsProduct = {
 }
 
 const NAMES: Record<ProductId, string> = { propr: 'Propr', fanbase: 'FanBase', trigr: 'Trigr' }
-const ICONS: Record<ProductId, { dock: string; small: string; shot: string }> = {
-  propr: { dock: '/os/button-propr.svg', small: '/os/icon-propr-32.svg', shot: '/os/shot-propr.webp' },
-  fanbase: { dock: '/os/button-fanbase.svg', small: '/os/icon-fanbase-32.svg', shot: '/os/shot-fanbase.webp' },
-  trigr: { dock: '/os/button-tradr.svg', small: '/os/icon-tradr-32.svg', shot: '/os/shot-tradr.webp' },
+const ICONS: Record<ProductId, { dock: string; small: string; shot: string; shotWidth: number }> = {
+  propr: { dock: '/os/button-propr.svg', small: '/os/icon-propr-32.svg', shot: '/os/shot-propr.webp', shotWidth: 1774 },
+  fanbase: { dock: '/os/button-fanbase.svg', small: '/os/icon-fanbase-32.svg', shot: '/os/shot-fanbase.webp', shotWidth: 1759 },
+  trigr: { dock: '/os/button-tradr.svg', small: '/os/icon-tradr-32.svg', shot: '/os/shot-tradr.webp', shotWidth: 1720 },
 }
 const ACTIONS: Record<ProductId, string> = {
   propr: 'Discover Propr',
@@ -36,6 +37,7 @@ export const OS_PRODUCTS: OsProduct[] = PRODUCTS.map((p) => ({
   dockIcon: ICONS[p.id].dock,
   icon: ICONS[p.id].small,
   shot: ICONS[p.id].shot,
+  shotWidth: ICONS[p.id].shotWidth,
   lead: p.lead,
   proof: p.proof,
   action: ACTIONS[p.id],
