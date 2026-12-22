@@ -64,7 +64,13 @@ export default function OsDock({
           'Messages',
           <span className="os-dock-tile os-dock-messages" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-              <path d="M3.675 3.675H15.675V11.925H7.425L3.675 14.925V3.675Z" stroke="currentColor" strokeWidth="1.35" />
+              <path d="M3.675 3.675H15.675V11.925H7.425L3.675 14.925V3.675Z" stroke="url(#os-dock-chat)" strokeWidth="1.35" />
+              <defs>
+                <linearGradient id="os-dock-chat" x1="9" y1="3" x2="9" y2="15.6" gradientUnits="userSpaceOnUse">
+                  <stop className="os-dock-chat-top" />
+                  <stop className="os-dock-chat-bottom" offset="1" />
+                </linearGradient>
+              </defs>
             </svg>
           </span>,
           messagesOpen,

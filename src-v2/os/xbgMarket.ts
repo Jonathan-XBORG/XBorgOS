@@ -10,10 +10,13 @@ import type { PricePoint } from './XbgChart'
 
 const DESIGN_CHANGE = Number.parseFloat(XBG_WIDGET.change)
 const API = 'https://api.coingecko.com/api/v3'
-const PRICE_URL = `${API}/simple/price?ids=${XBG_COINGECKO_ID}&vs_currencies=usd&include_24hr_change=true`
-const CHART_URL = `${API}/coins/${XBG_COINGECKO_ID}/market_chart?vs_currency=usd&days=1`
+const DIRECT = {
+  price: `${API}/simple/price?ids=${XBG_COINGECKO_ID}&vs_currencies=usd&include_24hr_change=true`,
+  chart: `${API}/coins/${XBG_COINGECKO_ID}/market_chart?vs_currency=usd&days=1`,
+}
 const PRICE_MS = 15_000
 const CHART_MS = 300_000
+const RETRY_MS = 20_000
 const DAY_MS = 86_400_000
 
 export type Quote = { price: number | null; change: number }
@@ -28,12 +31,26 @@ function set(next: Market) {
   listeners.forEach((l) => l())
 }
 
+// Online, the data comes from our own cached /api/xbg (api/xbg.js), because
+// CoinGecko limits requests per visitor. Straight from CoinGecko in dev, or
+// when /api/xbg does not answer.
+async function load(part: keyof typeof DIRECT): Promise<unknown> {
+  const urls = import.meta.env.DEV ? [DIRECT[part]] : [`/api/xbg?part=${part}`, DIRECT[part]]
+  for (const url of urls) {
+    try {
+      const res = await fetch(url)
+      if (res.ok) return await res.json()
+    } catch {
+      // Try the next one.
+    }
+  }
+  throw new Error('no market data')
+}
+
 async function loadPrice() {
   if (document.hidden) return
   try {
-    const res = await fetch(PRICE_URL)
-    if (!res.ok) return
-    const data = (await res.json()) as Record<string, { usd?: number; usd_24h_change?: number }>
+    const data = (await load('price')) as Record<string, { usd?: number; usd_24h_change?: number }>
     const row = data[XBG_COINGECKO_ID]
     if (typeof row?.usd !== 'number') return
     const price = row.usd
@@ -52,14 +69,17 @@ async function loadPrice() {
 async function loadChart() {
   if (document.hidden) return
   try {
-    const res = await fetch(CHART_URL)
-    if (!res.ok) return
-    const data = (await res.json()) as { prices?: PricePoint[] }
+    const data = (await load('chart')) as { prices?: PricePoint[] }
     const prices = (data.prices ?? []).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))
     if (prices.length > 1) set({ ...state, points: prices })
   } catch {
     // Keep the design curve.
   }
+}
+
+// The first curve failed to load: try again soon, not in five minutes.
+function retryChart() {
+  if (!state.points) loadChart()
 }
 
 const onVisible = () => {
@@ -68,7 +88,7 @@ const onVisible = () => {
 
 function start() {
   loadChart().then(loadPrice)
-  timers = [window.setInterval(loadPrice, PRICE_MS), window.setInterval(loadChart, CHART_MS)]
+  timers = [window.setInterval(loadPrice, PRICE_MS), window.setInterval(loadChart, CHART_MS), window.setInterval(retryChart, RETRY_MS)]
   document.addEventListener('visibilitychange', onVisible)
 }
 

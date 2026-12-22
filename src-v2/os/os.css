@@ -3164,7 +3164,26 @@ img.is-hidden-file {
   color: #000;
 }
 
-/* X and Discord: bare white glyphs, 32px apart. */
+/* Same white to grey gradient as the other glyphs, inverted when open. */
+.os-dock-chat-top,
+.os-dock-chat-bottom {
+  stop-color: #fff;
+  transition: stop-color 0.15s;
+}
+
+.os-dock-chat-bottom {
+  stop-color: #999;
+}
+
+.os .os-dock-item.is-running .os-dock-chat-top {
+  stop-color: #000;
+}
+
+.os .os-dock-item.is-running .os-dock-chat-bottom {
+  stop-color: #666;
+}
+
+/* X and Discord: bare glyphs, 32px apart. */
 .os .os-dock-social {
   width: 20px;
   height: 44px;
@@ -3386,40 +3405,8 @@ img.is-hidden-file {
   line-height: 1.4;
 }
 
-/* ---------- Launch animation: agents build the desktop ---------- */
-
-/* Until an agent picks a piece up, it stays hidden. */
-.os.is-intro :is(.os-widget, .os-notif):not([data-built]) {
-  visibility: hidden !important;
-}
-
-.os-agents {
-  position: fixed;
-  inset: 0;
-  z-index: 1001;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.os-agent {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 2px;
-  will-change: transform, opacity;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
-}
-
-.os-agent-arrow {
-  display: block;
-  transform-origin: 2px 2px;
-}
-
-.os-agent-tag {
-  margin-top: 14px;
-  padding: 3px 7px;
-  font: 500 11px 'Geist', system-ui, sans-serif;
-  white-space: nowrap;
+/* Desktop icons: square selection, hover and focus, like the rest of the UI. */
+.os .os-icon,
+.os .os-icon-label {
+  border-radius: 0;
 }

@@ -41,7 +41,7 @@ export const PRODUCTS: ProductCopy[] = [
     name: 'TRIGR',
     status: 'Early access',
     lead: 'The all in one platform to build, trade and automate strategies.',
-    proof: null,
+    proof: 'Describe a strategy, test it, then run it live.',
     action: 'Join the Trigr beta',
     href: 'https://beta.trigr.xyz',
     capture: '/V2/captures/trigr.jpg',
